@@ -1,5 +1,7 @@
 # NeDO Soft Body Lab
 
+**日本語** | [English](README.en.md)
+
 **ブラウザの GPU 上で、学習済み NeDO（Neural Deformable Optimizer）による本物の四面体ソフトボディ物理を動かす実験室。**
 物体を落とす・掴む・圧縮する・引き伸ばす・ねじることができ、内部の四面体メッシュ、ひずみ、体積比、反転数をリアルタイムに計測・可視化します。
 
@@ -11,7 +13,9 @@
 | --- | --- | --- |
 | ![](docs/images/grab-tet.png) | ![](docs/images/drop.png) | ![](docs/images/compare.png) |
 
-デモ URL: 未公開（GitHub Pages 用ワークフローは用意済み。公開は所有者が手動で実行する）
+### ▶ デモ: <https://kumi0708.github.io/nedo-soft-body-lab/>
+
+WebGPU 対応ブラウザ（Chrome / Edge 113 以降を推奨）で開いてください。インストールは不要です。
 
 ---
 
@@ -100,6 +104,10 @@ npm run preview
 - 単体テストには、実際の NeDO 重みをライブラリの `cpu-ref` バックエンド（Node 上の参照実装）で動かす統合テストが含まれ、GPU のない CI でも実行できます。
 - `probe.html` は NeDO の最小動作検証ページです。描画せずに球を落とし、読み戻した頂点位置で接触・反転・NaN を確認します。
 
+## 公開（GitHub Pages）
+
+`main` に push すると `.github/workflows/pages.yml` が実行されます。型チェック、単体テスト、ビルド、アセット検証のあと、GitHub Pages に公開します。Actions 画面から手動で実行することもできます。
+
 ## NeDO の実装経路
 
 ```
@@ -132,8 +140,3 @@ UI（React + zustand） ─ 設定 ─▶ Lab（固定 dt アキュムレータ�
 - Newton Physics（DAT など）: <https://github.com/newton-physics/newton>（Apache-2.0）
 - 第三者の著作権表示とライセンスは [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) にまとめています。
 
----
-
-## English summary
-
-**NeDO Soft Body Lab** is an interactive, browser-only soft-body physics laboratory. It runs the pretrained **Neural Deformable Optimizer (NeDO)** on the GPU through WebGPU, using `nedo-web-sim@0.5.0` and the SHA-256-verified checkpoint `2026-12-05`. You can drop, grab, press, stretch and twist tetrahedral soft bodies made of five materials. The lab shows the internal tet mesh, a cross-section, and Green-Lagrange strain, and it measures volume ratio, inverted tets, det(F), contact load and solver gradient RMS in real time. A CPU XPBD reference solver can run side by side for comparison. NeDO is never silently replaced by XPBD: without WebGPU the app explains why and runs XPBD only if you opt in, with a clear label. No server, API or database is needed: `npm ci && npm run dev`. This is not an official product of the NeDO authors.
