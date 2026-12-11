@@ -1,0 +1,87 @@
+{
+  "meta": {
+    "date": "2026-12-11T00:01:33.378Z",
+    "browserName": "chromium",
+    "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36"
+  },
+  "rows": [
+    {
+      "resolution": "low",
+      "liveFps": 59.99612928198177,
+      "solver": "nedo",
+      "substeps": 300,
+      "wallMs": 409.5,
+      "msPerSubstep": 1.365,
+      "vertices": 216,
+      "tets": 750,
+      "iterations": 5,
+      "precision": "fp32",
+      "note": "WebGPU, 5 substeps/submit, onSubmittedWorkDone まで待機した実時間（描画なし）"
+    },
+    {
+      "resolution": "low",
+      "liveFps": 59.99612928198177,
+      "solver": "xpbd",
+      "substeps": 300,
+      "wallMs": 83.20000004768372,
+      "msPerSubstep": 0.27733333349227907,
+      "vertices": 216,
+      "tets": 750,
+      "iterations": 5,
+      "precision": "fp64 (JS)",
+      "note": "CPU メインスレッド、JavaScript、描画なし"
+    },
+    {
+      "resolution": "medium",
+      "liveFps": 60.007742934572164,
+      "solver": "nedo",
+      "substeps": 300,
+      "wallMs": 521.6000001430511,
+      "msPerSubstep": 1.7386666671435038,
+      "vertices": 729,
+      "tets": 3072,
+      "iterations": 5,
+      "precision": "fp32",
+      "note": "WebGPU, 5 substeps/submit, onSubmittedWorkDone まで待機した実時間（描画なし）"
+    },
+    {
+      "resolution": "medium",
+      "liveFps": 60.007742934572164,
+      "solver": "xpbd",
+      "substeps": 300,
+      "wallMs": 256.2999999523163,
+      "msPerSubstep": 0.8543333331743876,
+      "vertices": 729,
+      "tets": 3072,
+      "iterations": 5,
+      "precision": "fp64 (JS)",
+      "note": "CPU メインスレッド、JavaScript、描画なし"
+    },
+    {
+      "resolution": "high",
+      "liveFps": 38,
+      "solver": "nedo",
+      "substeps": 300,
+      "wallMs": 1051.5999999046326,
+      "msPerSubstep": 3.5053333330154417,
+      "vertices": 2197,
+      "tets": 10368,
+      "iterations": 5,
+      "precision": "fp32",
+      "note": "WebGPU, 5 substeps/submit, onSubmittedWorkDone まで待機した実時間（描画なし）"
+    },
+    {
+      "resolution": "high",
+      "liveFps": 38,
+      "solver": "xpbd",
+      "substeps": 300,
+      "wallMs": 842.5,
+      "msPerSubstep": 2.808333333333333,
+      "vertices": 2197,
+      "tets": 10368,
+      "iterations": 5,
+      "precision": "fp64 (JS)",
+      "note": "CPU メインスレッド、JavaScript、描画なし"
+    }
+  ]
+}

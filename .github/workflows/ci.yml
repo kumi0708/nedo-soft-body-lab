@@ -1,0 +1,32 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  build-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      # 単体テスト（NeDO cpu-ref 実重み統合テストを含む。WebGPU 不要）
+      - run: npm run test
+      - run: npm run build
+      - run: npm run verify:assets
+      # E2E: GitHub ホストランナーには GPU がないため、WebGPU を要するテストは CI=true で
+      # 「skipped」として報告される（合格扱いではない）。非 GPU 経路（WebGPU 非対応表示・モバイル）のみ実行。
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:e2e
+        env:
+          PW_CHANNEL: ''
+          SKIP_GPU_TESTS: '1'

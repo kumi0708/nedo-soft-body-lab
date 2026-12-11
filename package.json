@@ -1,0 +1,40 @@
+{
+  "name": "nedo-soft-body-lab",
+  "private": true,
+  "version": "0.1.0",
+  "description": "An interactive WebGPU soft-body physics laboratory powered by the Neural Deformable Optimizer (NeDO).",
+  "license": "Apache-2.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "test": "vitest run",
+    "test:e2e": "playwright test",
+    "verify:assets": "node scripts/verify-assets.mjs",
+    "bench": "RUN_BENCH=1 playwright test tests/e2e/benchmark.spec.ts"
+  },
+  "dependencies": {
+    "nedo-web-sim": "0.5.0",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "three": "0.187.0",
+    "zustand": "5.1.0"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.66.0",
+    "@types/node": "26.6.12",
+    "@types/react": "19.3.3",
+    "@types/react-dom": "19.3.0",
+    "@types/three": "0.187.0",
+    "@vitejs/plugin-react": "6.3.1",
+    "@webgpu/types": "0.1.74",
+    "typescript": "7.0.2",
+    "vite": "8.4.2",
+    "vitest": "5.1.2"
+  },
+  "engines": {
+    "node": ">=20.19"
+  }
+}
