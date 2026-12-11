@@ -5,8 +5,8 @@ import { WebGPURenderer } from 'three/webgpu';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import type { ColliderSpec } from '../physics/core/types.ts';
 
-export const NEDO_COLOR = 0x22d3ee; // シアン = NeDO
-export const XPBD_COLOR = 0xfb923c; // オレンジ = XPBD
+export const NEDO_COLOR = 0x51e593; // 緑 = NeDO（主系統・正常）
+export const XPBD_COLOR = 0x69c3e6; // 青 = XPBD（比較系列）
 
 export interface LabSceneOptions {
   forceWebGL: boolean;
@@ -27,8 +27,8 @@ export class LabScene {
     this.container = container;
     this.renderer = renderer;
     this.isWebGPU = isWebGPU;
-    this.scene.background = new THREE.Color(0x070b14);
-    this.scene.fog = new THREE.Fog(0x070b14, 3.5, 9);
+    this.scene.background = new THREE.Color(0x030504);
+    this.scene.fog = new THREE.Fog(0x030504, 3.5, 9);
 
     this.camera = new THREE.PerspectiveCamera(42, 1, 0.01, 50);
     this.controls = new OrbitControls(this.camera, renderer.domElement);
@@ -40,7 +40,7 @@ export class LabScene {
     this.resetCamera(false);
 
     // 照明
-    this.scene.add(new THREE.HemisphereLight(0x9fd8ff, 0x0a0f1a, 0.9));
+    this.scene.add(new THREE.HemisphereLight(0xe8efe6, 0x050805, 0.9));
     this.keyLight = new THREE.DirectionalLight(0xffffff, 2.4);
     this.keyLight.position.set(0.9, 2.2, 1.2);
     this.keyLight.castShadow = true;
@@ -49,16 +49,16 @@ export class LabScene {
     sc.left = -1.4; sc.right = 1.4; sc.top = 1.4; sc.bottom = -1.4; sc.near = 0.5; sc.far = 5;
     this.keyLight.shadow.bias = -0.0004;
     this.scene.add(this.keyLight);
-    const rim = new THREE.DirectionalLight(0x38bdf8, 1.2);
+    const rim = new THREE.DirectionalLight(0xffc488, 0.45);
     rim.position.set(-1.5, 0.8, -1.4);
     this.scene.add(rim);
 
     // 床（y = 0）
-    const floor = new THREE.Mesh(new THREE.PlaneGeometry(8, 8), new THREE.MeshStandardMaterial({ color: 0x0d1424, roughness: 0.85, metalness: 0.1 }));
+    const floor = new THREE.Mesh(new THREE.PlaneGeometry(8, 8), new THREE.MeshStandardMaterial({ color: 0x080c09, roughness: 0.85, metalness: 0.1 }));
     floor.rotation.x = -Math.PI / 2;
     floor.receiveShadow = true;
     this.scene.add(floor);
-    const grid = new THREE.GridHelper(4, 40, 0x1e4b63, 0x122235);
+    const grid = new THREE.GridHelper(4, 40, 0x2f6a43, 0x12301d);
     grid.position.y = 0.0005;
     this.scene.add(grid);
     const axes = new THREE.AxesHelper(0.1);
@@ -134,7 +134,7 @@ export class LabScene {
   }
 }
 
-const colliderMat = () => new THREE.MeshStandardMaterial({ color: 0x334155, metalness: 0.4, roughness: 0.5 });
+const colliderMat = () => new THREE.MeshStandardMaterial({ color: 0x3a403a, metalness: 0.4, roughness: 0.5 });
 
 /** 静的コライダーの表示用メッシュ（平面は床で表現済みのため省略） */
 export function createColliderVisual(spec: ColliderSpec): THREE.Object3D | null {

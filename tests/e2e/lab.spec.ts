@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { debugState, openLab, skipGpu, waitSimTime } from './helpers.ts';
+import { debugState, openLab, skipGpu, telemetryValue, waitSimTime } from './helpers.ts';
 
 test.describe('NeDO (WebGPU) 実物理', () => {
   test.skip(skipGpu, 'GPU テストは CI ではスキップ');
@@ -42,8 +42,7 @@ test.describe('NeDO (WebGPU) 実物理', () => {
     expect(b.centroidY).toBeLessThan(start.bodies[0]!.centroidY); // 落下した
     // 復元: 静止時の高さは休止高さ（0.24 m）に近い
     expect(b.height).toBeGreaterThan(0.18);
-    const inv = await page.getByTestId('telemetry-table').innerText();
-    expect(inv).toMatch(/Inverted[^\n]*\b0\b/);
+    expect(await telemetryValue(page, 'inverted-cpu')).toBe('0');
   });
 
   test('GRAB: 掴んで引くと伸び、離すと元の高さへ戻る', async ({ page }) => {
@@ -72,9 +71,9 @@ test.describe('NeDO (WebGPU) 実物理', () => {
   test('PRESS: 柔らかいJellyは硬いFirm Gelより大きく潰れる', async ({ page }) => {
     await openLab(page);
     const heights: Record<string, number> = {};
-    for (const preset of ['JELLY', 'FIRM GEL']) {
+    for (const preset of ['jelly', 'firmGel']) {
       await page.getByTestId('exp-press').click();
-      await page.locator('[data-testid=preset-seg] button', { hasText: preset }).click();
+      await page.locator(`[data-testid=preset-seg] button[data-value=${preset}]`).click();
       await page.getByTestId('reset').click();
       await waitSimTime(page, 0.8);
       await page.getByTestId('act-press').click();
@@ -85,8 +84,8 @@ test.describe('NeDO (WebGPU) 実物理', () => {
     }
     // 上板は同じ目標位置まで下がるため、高さは両者とも目標付近。硬い材質はより強く押し返す＝
     // 板と接触したまま高さが大きく残る（貫通が多少残る）。少なくとも Jelly ≦ Firm Gel。
-    expect(heights['JELLY']!).toBeLessThanOrEqual(heights['FIRM GEL']! + 0.002);
-    expect(heights['JELLY']!).toBeLessThan(0.2);
+    expect(heights['jelly']!).toBeLessThanOrEqual(heights['firmGel']! + 0.002);
+    expect(heights['jelly']!).toBeLessThan(0.2);
   });
 
   test('COMPARE: NeDO と XPBD が並んで同じ条件で動く', async ({ page }) => {
@@ -97,6 +96,13 @@ test.describe('NeDO (WebGPU) 実物理', () => {
     await expect(page.getByTestId('solver-pill-xpbd')).toBeVisible();
     const s = await waitSimTime(page, 1.0);
     expect(s.bodies[0]!.finite).toBe(true);
+    // リセット後は両レーンの経過時間・ステップ数が同じ基準（0 から）で進む
+    await page.getByTestId('reset').click();
+    await page.getByTestId('play').click(); // 一時停止
+    const times = await page.evaluate(() => (window as unknown as { __nedoLab: { debugLaneTimes(): Array<{ simTime: number; stepCount: number }> } }).__nedoLab.debugLaneTimes());
+    expect(times).toHaveLength(2);
+    expect(times[0]!.stepCount).toBe(times[1]!.stepCount);
+    expect(Math.abs(times[0]!.simTime - times[1]!.simTime)).toBeLessThan(1e-9);
   });
 
   test('FP16: shader-f16 対応環境では FP16 に切り替えて動作する', async ({ page }) => {
@@ -135,11 +141,11 @@ test.describe('NeDO (WebGPU) 実物理', () => {
     const actions: Record<string, string[]> = { stretch: ['start'], twist: ['start'], recovery: [], obstacle: [], multi: [] };
     for (const [exp, acts] of Object.entries(actions)) {
       await page.getByTestId(`exp-${exp}`).click();
-      await expect(page.getByTestId('live-pill')).toContainText(/LIVE|PAUSED/, { timeout: 90_000 });
+      await expect(page.getByTestId('live-pill')).toHaveAttribute('data-state', /live|paused/, { timeout: 90_000 });
       await page.getByTestId('reset').click();
       // RECOVERY は潰れた初期形状を見せるため一時停止で始まる（仕様）
       const play = page.getByTestId('play');
-      if ((await play.innerText()).includes('PLAY')) await play.click();
+      if ((await play.getAttribute('data-playing')) === 'false') await play.click();
       for (const a of acts) await page.getByTestId(`act-${a}`).click();
       const s = await waitSimTime(page, 1.5);
       expect(s.bodies.length, exp).toBeGreaterThan(0);
@@ -169,7 +175,7 @@ test.describe('WebGPU 非対応環境', () => {
     await expect(page.getByTestId('nogpu-card')).toBeVisible({ timeout: 60_000 });
     await expect(page.getByTestId('nogpu-card')).toContainText('WebGPU');
     await page.getByTestId('cpu-mode-btn').click();
-    await expect(page.getByTestId('live-pill')).toContainText('LIVE', { timeout: 60_000 });
+    await expect(page.getByTestId('live-pill')).toHaveAttribute('data-state', 'live', { timeout: 60_000 });
     const s = await debugState(page);
     expect(s.solvers).toEqual(['xpbd']);
     await expect(page.getByTestId('solver-pill-xpbd')).toBeVisible();
@@ -183,7 +189,7 @@ test.describe('モバイル表示', () => {
     await page.addInitScript(() => { Object.defineProperty(Navigator.prototype, 'gpu', { get: () => undefined, configurable: true }); });
     await page.goto('./');
     await page.getByTestId('cpu-mode-btn').click();
-    await expect(page.getByTestId('live-pill')).toContainText('LIVE', { timeout: 60_000 });
+    await expect(page.getByTestId('live-pill')).toHaveAttribute('data-state', 'live', { timeout: 60_000 });
     await expect(page.getByTestId('mob-left')).toBeVisible();
     await page.getByTestId('mob-left').click();
     await expect(page.getByTestId('left-panel')).toHaveClass(/open/);
@@ -194,5 +200,37 @@ test.describe('モバイル表示', () => {
     // 横スクロールが発生しない
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
     expect(overflow).toBeLessThanOrEqual(1);
+  });
+});
+
+test.describe('表示言語', () => {
+  test('既定は日本語で、切替ボタンで英語になり、再読み込み後も保持される', async ({ page }) => {
+    await page.addInitScript(() => { Object.defineProperty(Navigator.prototype, 'gpu', { get: () => undefined, configurable: true }); });
+    await page.goto('./');
+    await page.evaluate(() => localStorage.removeItem('nedo-lab-lang'));
+    await page.reload();
+    await expect(page.locator('html')).toHaveAttribute('lang', 'ja');
+    await expect(page.getByTestId('nogpu-card')).toContainText('WebGPU が利用できません');
+    await page.getByTestId('cpu-mode-btn').click();
+    await expect(page.getByTestId('live-pill')).toHaveAttribute('data-state', 'live', { timeout: 60_000 });
+    await expect(page.getByTestId('live-pill')).toContainText('実行中');
+    await expect(page.getByTestId('exp-title')).toContainText('自由落下');
+    await expect(page.getByTestId('play')).toContainText('一時停止');
+    await expect(page.getByTestId('status-plate')).toContainText('実行中');
+
+    await page.getByTestId('lang-toggle').click();
+    await expect(page.locator('html')).toHaveAttribute('lang', 'en');
+    await expect(page.getByTestId('lang-toggle')).toHaveAttribute('data-lang', 'en');
+    await expect(page.getByTestId('live-pill')).toContainText('RUNNING');
+    await expect(page.getByTestId('exp-title')).toContainText('DROP');
+    await expect(page.getByTestId('play')).toContainText('PAUSE');
+    await expect(page.getByTestId('hdr-help')).toHaveText('HELP');
+    await expect(page.locator('[data-testid=telemetry-table] tr[data-key=volume] td').first()).toContainText('Volume ratio');
+
+    await page.reload();
+    await expect(page.locator('html')).toHaveAttribute('lang', 'en');
+    await expect(page.getByTestId('nogpu-card')).toContainText('WebGPU is not available');
+    await page.getByTestId('lang-toggle').click();
+    await expect(page.getByTestId('nogpu-card')).toContainText('WebGPU が利用できません');
   });
 });

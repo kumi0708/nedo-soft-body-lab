@@ -18,7 +18,7 @@ export async function requireWebGPU(page: Page): Promise<void> {
 export async function openLab(page: Page, query = ''): Promise<void> {
   await page.goto(`./${query}`);
   await requireWebGPU(page);
-  await expect(page.getByTestId('live-pill')).toContainText('LIVE', { timeout: 90_000 });
+  await expect(page.getByTestId('live-pill')).toHaveAttribute('data-state', 'live', { timeout: 90_000 });
 }
 
 export function debugState(page: Page): Promise<DebugState> {
@@ -32,8 +32,7 @@ export async function waitSimTime(page: Page, seconds: number): Promise<DebugSta
   return debugState(page);
 }
 
-export async function telemetryValue(page: Page, label: RegExp): Promise<string> {
-  const text = await page.getByTestId('telemetry-table').innerText();
-  const line = text.split('\n').find((l) => label.test(l));
-  return line ?? '';
+/** 計測表の行（data-key）から先頭レーンの値を取る。表示言語に依存しない */
+export async function telemetryValue(page: Page, key: string): Promise<string> {
+  return (await page.locator(`[data-testid=telemetry-table] tr[data-key=${key}] td[data-v]`).first().getAttribute('data-v')) ?? '';
 }

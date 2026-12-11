@@ -621,12 +621,12 @@ export class Lab {
       }
       this.ring('frame').push(t, this.frameMsEma);
       const kinds = results.map((r) => r.lr.lane.kind);
-      const color = (k: SolverKind) => (k === 'nedo' ? '#22d3ee' : '#fb923c');
+      const color = (k: SolverKind) => (k === 'nedo' ? '#51e593' : '#69c3e6');
       const graphs: GraphSeries[] = [];
       for (const k of kinds) graphs.push({ key: `vol-${k}`, label: `Volume ratio · ${k.toUpperCase()}`, unit: '%', points: this.ring(`vol-${k}`).toArray(), color: color(k) });
       for (const k of kinds) graphs.push({ key: `height-${k}`, label: `Height ratio · ${k.toUpperCase()}`, unit: '%', points: this.ring(`height-${k}`).toArray(), color: color(k) });
       for (const k of kinds) graphs.push({ key: `strain-${k}`, label: `Max strain ‖E‖ · ${k.toUpperCase()}`, unit: '', points: this.ring(`strain-${k}`).toArray(), color: color(k) });
-      graphs.push({ key: 'frame', label: 'Frame time (render loop)', unit: 'ms', points: this.ring('frame').toArray(), color: '#a3e635' });
+      graphs.push({ key: 'frame', label: 'Frame time (render loop)', unit: 'ms', points: this.ring('frame').toArray(), color: '#e5e6dd' });
       for (const k of kinds) graphs.push({ key: `cpu-${k}`, label: `CPU encode/compute per frame · ${k.toUpperCase()}`, unit: 'ms', points: this.ring(`cpu-${k}`).toArray(), color: color(k) });
       const st = useLab.getState();
       useLab.setState({
@@ -714,6 +714,11 @@ export class Lab {
   debugBenchmark(): { bench: BenchmarkResult[] | null; running: boolean; fps: number | null } {
     const st = useLab.getState();
     return { bench: st.bench, running: st.benchRunning, fps: st.telemetry?.fps ?? null };
+  }
+
+  /** テスト用: 各レーンの経過時間とステップ数（比較時の同期確認） */
+  debugLaneTimes(): Array<{ solver: string; simTime: number; stepCount: number }> {
+    return this.lanes.map((l) => ({ solver: l.lane.kind, simTime: l.lane.simTime, stepCount: l.lane.stepCount }));
   }
 
   /** テスト用: 指定レーン・物体の最新頂点位置のコピー */

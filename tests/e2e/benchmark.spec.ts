@@ -16,7 +16,7 @@ test('解像度別ベンチマーク（NeDO WebGPU / XPBD CPU）', async ({ page
   const out: Array<Record<string, unknown>> = [];
   for (const res of ['low', 'medium', 'high']) {
     await page.locator(`[data-testid=res-seg] button[data-value=${res}]`).click();
-    await expect(page.getByTestId('live-pill')).toContainText('LIVE', { timeout: 90_000 });
+    await expect(page.getByTestId('live-pill')).toHaveAttribute('data-state', 'live', { timeout: 90_000 });
     await page.getByTestId('reset').click();
     await waitSimTime(page, 1.0);
     // 描画込みの実 FPS（画面上の表示値と同じ。ヘッドレスでは vsync の影響を受ける）

@@ -11,11 +11,11 @@ You can drop, grab, press, stretch and twist soft bodies. The lab shows the inte
 
 Open it in a browser with WebGPU (Chrome / Edge 113 or later is recommended). Nothing needs to be installed.
 
-![PRESS experiment (strain view)](docs/images/press-strain.png)
+![PRESS experiment (strain view, English UI)](docs/images/press-strain-en.png)
 
-| GRAB (tet mesh view) | DROP | NeDO vs XPBD |
+| GRAB (tet mesh view) | NeDO vs XPBD | English UI |
 | --- | --- | --- |
-| ![](docs/images/grab-tet.png) | ![](docs/images/drop.png) | ![](docs/images/compare.png) |
+| ![](docs/images/grab-tet.png) | ![](docs/images/compare.png) | ![](docs/images/press-strain-en.png) |
 
 ---
 
@@ -42,6 +42,8 @@ Open it in a browser with WebGPU (Chrome / Edge 113 or later is recommended). No
 | Safety | Auto-halts with the reason on NaN or when more than 25% of tets are inverted. Reports a lost WebGPU device. Refuses to start if the weight hash does not match |
 | Benchmark | Times 300 substeps without rendering, for NeDO on WebGPU and XPBD on the CPU |
 | Responsive | Below 900 px the panels become drawers. An E2E test checks that the page does not scroll sideways at phone width |
+| Language | Japanese (default) or English. Switch with the "日本語 \| EN" button at the far right of the header. The choice is saved in your browser |
+| Design | A control-console layout: a large experiment name and test number across the top, a status plate at the bottom left (its color and fill change for running, paused and halted), and a band of key values at the bottom. Orange = machine labels, green = NeDO / nominal, blue = XPBD / comparison, yellow = paused / caution, red = abnormal |
 
 ## Controls
 
@@ -56,14 +58,14 @@ Open it in a browser with WebGPU (Chrome / Edge 113 or later is recommended). No
 | W | Switch between surface and wireframe |
 | Esc | Release the grab |
 
-The **HELP** button at the top right shows the same list.
+The **HELP** button at the top right shows the same list. The app opens in Japanese; click **日本語 | EN** at the far right of the header to switch to English.
 
 ## Browser support
 
 - **A browser with WebGPU is required.** Chrome / Edge 113 or later is recommended.
 - Tested on: macOS 27.0.1, Apple M2 (Metal 3, `shader-f16`), Google Chrome (driven by Playwright), Node.js 24.21.
 - **Not tested**: WebGPU in Firefox or Safari, GPUs on Windows or Linux, and real phones. On phones, only layout and controls were checked, in a 390×844 emulation with touch.
-- Without WebGPU, the app explains why. You can then choose "XPBD CPU モードで試す" (try XPBD CPU mode): rendering uses WebGL2, physics uses CPU XPBD, and the app clearly says it is not NeDO.
+- Without WebGPU, the app explains why. You can then choose "Try XPBD CPU mode": rendering uses WebGL2, physics uses CPU XPBD, and the app clearly says it is not NeDO.
 
 ## Run and test locally
 

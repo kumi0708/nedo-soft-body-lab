@@ -1,27 +1,60 @@
-// 中央ビューポートのオーバーレイ: 実験名・ヒント・ロード状態・エラー・停止診断・凡例・操作モード。
+// 中央ビューポートのオーバーレイ。
+// 構図: 上辺に「実験名（大）＋試験名＋試験番号」の見出し帯、左下に状態の判定枠、見出し下に操作モード。
+// 状態語・色・枠は useSimState() の同じ値から描く。
 import { useLab } from '../app/store.ts';
 import { labRef } from '../app/labRef.ts';
+import { useSimState } from '../app/simState.ts';
 import { EXPERIMENTS } from '../experiments/experiments.ts';
 import { heatGradientCss } from '../rendering/colormap.ts';
 import { DISP_SCALE, STRAIN_SCALE } from '../rendering/BodyOverlay.ts';
+import { EXPERIMENT_TEXT, useT, type DictKey } from '../i18n/i18n.ts';
 
-const ICON: Record<string, string> = { done: '✓', running: '◌', error: '✗', pending: '·', skipped: '–' };
+const ICON: Record<string, string> = { done: '済', running: '中', error: '否', pending: '待', skipped: '略' };
+const ICON_EN: Record<string, string> = { done: 'OK', running: '..', error: 'NG', pending: '--', skipped: 'NA' };
+
+function Steps() {
+  const status = useLab((s) => s.status);
+  const { lang, tr } = useT();
+  return (
+    <ol className="steps">
+      {status.steps.map((s, i) => (
+        <li key={s.id} data-step={s.id} data-state={s.state}>
+          <span className="no">{String(i + 1).padStart(2, '0')}</span>
+          <span className={`mk st-${s.state}`}>{(lang === 'ja' ? ICON : ICON_EN)[s.state]}</span>
+          <span>{tr(s.label)}</span>
+          {s.detail && <span className="detail">{tr(s.detail)}</span>}
+        </li>
+      ))}
+    </ol>
+  );
+}
 
 export function LoadingCard() {
-  const status = useLab((s) => s.status);
+  const { t } = useT();
   return (
     <div className="card" data-testid="loading-card">
-      <h2>INITIALIZING <span style={{ color: 'var(--nedo)' }}>NeDO</span></h2>
-      <p>実際の初期化状態を表示しています（WebGPU・重み・シェーダー）。初期化完了後に自動で落下を開始します。</p>
-      <ul className="steps">
-        {status.steps.map((s) => (
-          <li key={s.id} data-step={s.id} data-state={s.state}>
-            <span className={`st-${s.state}`}>{ICON[s.state]}</span>
-            <span>{s.label}</span>
-            {s.detail && <span className="detail">{s.detail}</span>}
-          </li>
-        ))}
-      </ul>
+      <div className="card-band">NeDO / SYSTEM BOOT</div>
+      <h2 className="jp-big">{t('load.title')}</h2>
+      <p>{t('load.desc')}</p>
+      <Steps />
+    </div>
+  );
+}
+
+function StatusPlate() {
+  const sim = useSimState();
+  const expStatus = useLab((s) => s.expStatus);
+  const solvers = useLab((s) => s.status.activeSolvers);
+  const { t, tr } = useT();
+  const phase = expStatus[0]?.phase;
+  return (
+    <div className={`plate st-${sim}`} data-testid="status-plate" data-state={sim} role="status">
+      <div className="plate-k">{t('state.label')}<small>SIMULATION</small></div>
+      <div className="plate-v">{t(`state.${sim}` as DictKey)}</div>
+      <div className="plate-m">
+        <span>{t('state.phase')} : {phase ? tr(phase) : '—'}</span>
+        <span>SOLVER : {solvers.length ? solvers.map((s) => s.toUpperCase()).join(' / ') : '—'}</span>
+      </div>
     </div>
   );
 }
@@ -31,29 +64,42 @@ export function ViewportOverlay({ onCpuMode, onReinit }: { onCpuMode: () => void
   const setConfig = useLab((s) => s.setConfig);
   const status = useLab((s) => s.status);
   const gpu = useLab((s) => s.gpu);
-  const meta = EXPERIMENTS.find((e) => e.id === cfg.experiment)!;
+  const { lang, t, tr } = useT();
+  const idx = EXPERIMENTS.findIndex((e) => e.id === cfg.experiment);
+  const meta = EXPERIMENTS[idx]!;
+  const text = EXPERIMENT_TEXT[meta.id]!;
   const solvers = status.activeSolvers;
 
   return (
     <>
-      <div className="ov ov-tl">
-        <div className="exp-title" data-testid="exp-title">{meta.label}<small>{meta.labelJa}</small></div>
-        <div className="exp-hint">{meta.hint}</div>
-        {status.warning && <div className="warnbar" style={{ marginTop: 4 }} data-testid="warning">⚠ {status.warning}</div>}
+      <div className="ov ov-head">
+        <div className="head-row">
+          <div className="exp-title" data-testid="exp-title" data-exp={meta.id}>
+            <span className={`ttl ${lang}`}>{lang === 'ja' ? text.ja : text.en}</span>
+            <span className="sub">{lang === 'ja' ? `${meta.label} / ${text.test}` : `${text.test} / ${text.ja}`}</span>
+          </div>
+          <div className="exp-no" aria-hidden="true">{String(idx + 1).padStart(2, '0')}</div>
+        </div>
+        <div className="head-rule" />
+        <div className="head-under">
+          <p className="exp-hint">{lang === 'ja' ? text.hintJa : text.hintEn}</p>
+          <div className="mode">
+            <div className="seg">
+              <button className={cfg.interaction === 'orbit' ? 'on' : ''} aria-pressed={cfg.interaction === 'orbit'} onClick={() => setConfig({ interaction: 'orbit' })} data-testid="mode-orbit">{t('view.orbit')}</button>
+              <button className={cfg.interaction === 'pull' ? 'on' : ''} aria-pressed={cfg.interaction === 'pull'} onClick={() => setConfig({ interaction: 'pull' })} data-testid="mode-pull">{t('view.pull')}</button>
+            </div>
+            <button className="hbtn" onClick={() => labRef.current?.resetCamera()}>{t('view.camera')}</button>
+          </div>
+        </div>
+        {status.warning && <div className="warnbar" data-testid="warning">{tr(status.warning)}</div>}
       </div>
 
-      <div className="ov ov-tr">
-        <div className="seg" style={{ width: 168 }}>
-          <button className={cfg.interaction === 'orbit' ? 'on' : ''} onClick={() => setConfig({ interaction: 'orbit' })} data-testid="mode-orbit">ORBIT 回転</button>
-          <button className={cfg.interaction === 'pull' ? 'on' : ''} onClick={() => setConfig({ interaction: 'pull' })} data-testid="mode-pull">PULL 掴む</button>
-        </div>
-        <button className="hbtn" onClick={() => labRef.current?.resetCamera()}>⌖ CAMERA</button>
-      </div>
+      {status.phase === 'ready' && <div className="ov ov-bl"><StatusPlate /></div>}
 
       {(cfg.visMode === 'strain' || cfg.visMode === 'displacement') && (
         <div className="ov ov-br">
-          <div className="glass legend">
-            <div className="mono" style={{ fontSize: 10.5 }}>{cfg.visMode === 'strain' ? 'STRAIN ‖E‖_F（Green-Lagrange）' : 'SHAPE DISPLACEMENT（剛体除去）'}</div>
+          <div className="legend">
+            <div className="legend-k">{cfg.visMode === 'strain' ? t('view.strainLegend') : t('view.dispLegend')}</div>
             <div className="bar" style={{ background: heatGradientCss() }} />
             <div className="ticks"><span>0</span><span>{cfg.visMode === 'strain' ? `≥ ${STRAIN_SCALE}` : `≥ ${(DISP_SCALE * 1000).toFixed(0)} mm`}</span></div>
           </div>
@@ -71,13 +117,14 @@ export function ViewportOverlay({ onCpuMode, onReinit }: { onCpuMode: () => void
 
       {status.phase === 'nogpu' && (
         <div className="overlay-full">
-          <div className="card" data-testid="nogpu-card">
-            <h2 style={{ color: 'var(--warn)' }}>WebGPU が利用できません</h2>
-            <p>{gpu?.reason ?? status.error}</p>
-            <p>NeDO（学習済みGNNによる物理最適化）は WebGPU のコンピュートシェーダーで実行されるため、この環境では動作しません。WebGL 描画へのフォールバックでは NeDO 計算はできません。</p>
-            <p><b>対策:</b> Chrome / Edge 113 以降（デスクトップ）、Safari 26 以降を使用する。chrome://gpu で WebGPU が有効か確認し、ハードウェアアクセラレーションを有効にする。</p>
+          <div className="card caution" data-testid="nogpu-card">
+            <div className="card-band">WEBGPU UNAVAILABLE</div>
+            <h2 className="jp-big">{t('nogpu.title')}</h2>
+            <p className="mono">{gpu?.reason ? tr(gpu.reason) : status.error ? tr(status.error) : ''}</p>
+            <p>{t('nogpu.p1')}</p>
+            <p>{t('nogpu.fix')}</p>
             <div className="act-row">
-              <button className="act" onClick={onCpuMode} data-testid="cpu-mode-btn">XPBD CPU モードで試す（NeDO ではありません）</button>
+              <button className="act" onClick={onCpuMode} data-testid="cpu-mode-btn">{t('nogpu.cpu')}</button>
             </div>
           </div>
         </div>
@@ -85,32 +132,34 @@ export function ViewportOverlay({ onCpuMode, onReinit }: { onCpuMode: () => void
 
       {status.phase === 'error' && (
         <div className="overlay-full">
-          <div className="card halt" data-testid="error-card">
-            <h2>ERROR</h2>
-            <p className="mono" style={{ color: 'var(--text)', whiteSpace: 'pre-wrap' }}>{status.error}</p>
-            <p>NeDO の初期化・実行に失敗した場合でも、XPBD へ自動で切り替えて NeDO と表示することはありません。</p>
-            <ul className="steps">{status.steps.map((s) => (<li key={s.id}><span className={`st-${s.state}`}>{ICON[s.state]}</span><span>{s.label}</span>{s.detail && <span className="detail">{s.detail}</span>}</li>))}</ul>
+          <div className="card critical" data-testid="error-card">
+            <div className="card-band">SYSTEM ERROR</div>
+            <h2 className="jp-big">{t('err.title')}</h2>
+            <p className="mono" style={{ whiteSpace: 'pre-wrap' }}>{status.error ? tr(status.error) : ''}</p>
+            <p>{t('err.p')}</p>
+            <Steps />
             <div className="act-row">
-              <button className="act" onClick={onReinit}>再初期化</button>
-              <button className="act" onClick={onCpuMode}>XPBD CPU モードで試す</button>
+              <button className="act" onClick={onReinit}>{t('err.reinit')}</button>
+              <button className="act" onClick={onCpuMode}>{t('err.cpu')}</button>
             </div>
           </div>
         </div>
       )}
 
       {status.phase === 'ready' && status.halted && (
-        <div className="overlay-full" style={{ background: 'rgba(5,8,15,0.55)' }}>
-          <div className="card halt" data-testid="halt-card">
-            <h2>SIMULATION HALTED</h2>
-            <p className="mono" style={{ color: 'var(--text)' }}>{status.halted}</p>
-            <p>非有限値や大規模な反転を検出したため停止しました。初期形状に置き換えて正常扱いすることはしません。解像度・反復数・dt を見直すか、リセットしてください。カメラ操作は引き続き可能です。</p>
-            <div className="act-row"><button className="act" onClick={() => labRef.current?.reset()}>RESET リセット</button></div>
+        <div className="overlay-full halt-bg">
+          <div className="card critical" data-testid="halt-card">
+            <div className="card-band">SIMULATION HALTED</div>
+            <h2 className="jp-big">{t('halt.title')}</h2>
+            <p className="mono">{tr(status.halted)}</p>
+            <p>{t('halt.p')}</p>
+            <div className="act-row"><button className="act" onClick={() => labRef.current?.reset()}>{t('halt.reset')}</button></div>
           </div>
         </div>
       )}
 
       {status.rebuilding && status.phase === 'ready' && (
-        <div className="ov ov-tc"><div className="glass mono" style={{ fontSize: 11 }}>REBUILDING SCENE…</div></div>
+        <div className="ov ov-tc"><div className="rebuild">{t('view.rebuilding')}…</div></div>
       )}
     </>
   );

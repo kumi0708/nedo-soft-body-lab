@@ -1,5 +1,16 @@
-// 汎用UI部品: スライダー、セグメントボタン、グラフ。
+// 汎用UI部品: 区画見出し、スライダー、セグメントボタン、グラフ。
 import { useEffect, useRef, type ReactNode } from 'react';
+
+/** 区画見出し: 番号（数字書体）＋名称（表示言語）＋機器ラベル（欧文、補助） */
+export function SecHead({ no, title, code }: { no: string; title: ReactNode; code: string }) {
+  return (
+    <h3 className="sec-h">
+      <span className="no">{no}</span>
+      <span className="ttl">{title}</span>
+      <small>{code}</small>
+    </h3>
+  );
+}
 
 export function Slider(props: {
   label: ReactNode;
@@ -83,29 +94,40 @@ export function Sparkline(props: { points: Array<[number, number]>; color: strin
     if (hi - lo < 1e-9) { hi += 0.5; lo -= 0.5; }
     const pad = (hi - lo) * 0.1;
     lo -= pad; hi += pad;
-    g.strokeStyle = '#1c2a44';
+    // 補助格子（データより暗く）
+    g.strokeStyle = '#173b27';
     g.lineWidth = 1;
-    g.beginPath(); g.moveTo(0, h - 0.5); g.lineTo(w, h - 0.5); g.stroke();
+    g.beginPath();
+    for (let k = 1; k < 4; k++) { const y = Math.round((h * k) / 4) + 0.5; g.moveTo(0, y); g.lineTo(w, y); }
+    for (let k = 1; k < 10; k++) { const x = Math.round((w * k) / 10) + 0.5; g.moveTo(x, 0); g.lineTo(x, h); }
+    g.stroke();
+    g.strokeStyle = '#2f6a43';
+    g.beginPath(); g.moveTo(0, h - 0.5); g.lineTo(w, h - 0.5); g.moveTo(0.5, 0); g.lineTo(0.5, h); g.stroke();
     g.strokeStyle = props.color;
-    g.lineWidth = 1.5;
+    g.lineWidth = 1.6;
     g.beginPath();
     let first = true;
+    let prevT = -Infinity;
     for (const [t, v] of pts) {
       if (t < t0) continue;
       const x = ((t - t0) / Math.max(1e-6, t1 - t0)) * w;
       const y = h - ((v - lo) / (hi - lo)) * h;
-      if (first) { g.moveTo(x, y); first = false; } else g.lineTo(x, y);
+      // 欠測（非有限値、または 0.5 s 以上の空白）は線を切る。ゼロで埋めない
+      if (!Number.isFinite(v)) { first = true; continue; }
+      if (first || t - prevT > 0.5) { g.moveTo(x, y); first = false; } else g.lineTo(x, y);
+      prevT = t;
     }
     g.stroke();
-    g.fillStyle = '#4a5a76';
-    g.font = '9px ui-monospace, monospace';
-    g.fillText(hi.toPrecision(4), 2, 9);
-    g.fillText(lo.toPrecision(4), 2, h - 2);
+    g.fillStyle = '#ff8a00';
+    g.font = '600 10px "DIN Condensed", "Bahnschrift", "Arial Narrow", sans-serif';
+    g.fillText(hi.toPrecision(4), 4, 11);
+    g.fillText(lo.toPrecision(4), 4, h - 4);
   }, [props.points, props.color, props.fixedMin, props.fixedMax]);
   const last = props.points.length ? props.points[props.points.length - 1]![1] : null;
   return (
     <div className="graph">
-      <div className="gt"><span>{props.label}</span><b style={{ color: props.color }}>{last === null ? '—' : `${last.toPrecision(4)} ${props.unit}`}</b></div>
+      <div className="gt"><span>{props.label}</span></div>
+      <div className="gv" style={{ color: props.color }}>{last === null || !Number.isFinite(last) ? '—' : last.toPrecision(4)}<small>{props.unit}</small></div>
       <canvas ref={ref} />
     </div>
   );

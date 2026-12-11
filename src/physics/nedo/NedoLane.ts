@@ -170,8 +170,12 @@ export class NedoLane implements PhysicsLane {
     }
   }
 
-  get simTime(): number { return this.world.simTime; }
-  get stepCount(): number { return this.world.stepCount; }
+  // ライブラリの World は物体を reset しても simTime / stepCount を戻さないため、
+  // リセット時点の値を差し引いて「実験開始からの時間」を返す（XPBD レーンと同じ基準にそろえる）。
+  private simTimeOrigin = 0;
+  private stepCountOrigin = 0;
+  get simTime(): number { return this.world.simTime - this.simTimeOrigin; }
+  get stepCount(): number { return this.world.stepCount - this.stepCountOrigin; }
   get iterations(): number { return this._iterations; }
   get precision(): 'fp32' | 'f16' { return this.world.precision; }
 
@@ -228,6 +232,8 @@ export class NedoLane implements PhysicsLane {
       b.latestPositions.set(b.initialPositions);
     }
     this._nanFlag = false;
+    this.simTimeOrigin = this.world.simTime;
+    this.stepCountOrigin = this.world.stepCount;
     this.syncRender();
   }
 

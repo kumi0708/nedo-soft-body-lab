@@ -1,38 +1,45 @@
-// ヘルプ: 操作方法と実装の説明。
+// ヘルプ: 操作方法と実装の説明（日英）。
+import { useEffect } from 'react';
 import { useLab } from '../app/store.ts';
+import { useT, type DictKey } from '../i18n/i18n.ts';
+
+const KEYS: Array<[DictKey | string, DictKey]> = [
+  ['help.k1', 'help.v1'],
+  ['help.k2', 'help.v2'],
+  ['help.k3', 'help.v3'],
+  ['help.k4', 'help.v4'],
+  ['Space', 'help.v5'],
+  ['R', 'help.v6'],
+  ['N', 'help.v7'],
+  ['D', 'help.v8'],
+  ['W', 'help.v9'],
+  ['Esc', 'help.v10'],
+];
 
 export function HelpDialog() {
+  const { t } = useT();
   const close = () => useLab.setState({ helpOpen: false });
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') close(); };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
   return (
     <div className="overlay-full" style={{ zIndex: 50 }} onClick={close} data-testid="help-dialog">
-      <div className="card" style={{ width: 'min(640px, 100%)' }} onClick={(e) => e.stopPropagation()}>
-        <h2>HELP <span className="ja">操作方法</span></h2>
-        <table className="mono" style={{ width: '100%', fontSize: 12, borderCollapse: 'collapse' }}>
+      <div className="card wide" role="dialog" aria-modal="true" aria-labelledby="help-title" onClick={(e) => e.stopPropagation()}>
+        <div className="card-band">OPERATION MANUAL</div>
+        <h2 className="jp-big" id="help-title">{t('help.title')}</h2>
+        <table className="keys">
           <tbody>
-            {[
-              ['左ドラッグ（Pullモード）', '物体を掴んで引っ張る（物体外なら回転）'],
-              ['右ドラッグ / Orbitモードの左ドラッグ', 'カメラ回転'],
-              ['ホイール / ピンチ', 'ズーム'],
-              ['Shift＋左ドラッグ', '一時的にPull'],
-              ['Space', 'Play / Pause'],
-              ['R', 'Reset'],
-              ['N', 'Single step（停止中、固定dtを1回）'],
-              ['D', 'Drop again（DROP / OBSTACLE / MULTI）'],
-              ['W', 'Surface / Wireframe 切替'],
-              ['Esc', '掴み拘束を解除'],
-            ].map(([k, v]) => (
-              <tr key={k} style={{ borderBottom: '1px dashed var(--line)' }}><td style={{ padding: '4px 8px 4px 0', color: 'var(--nedo)' }}>{k}</td><td>{v}</td></tr>
+            {KEYS.map(([k, v]) => (
+              <tr key={v}><th>{k.startsWith('help.') ? t(k as DictKey) : <kbd>{k}</kbd>}</th><td>{t(v)}</td></tr>
             ))}
           </tbody>
         </table>
-        <p style={{ marginTop: 12 }}>
-          物理演算は <b>nedo-web-sim@0.5.0</b>（NeDO の WebGPU/WGSL 実装）が、同梱の学習済み重み（zhojyu/nedo checkpoint 2026-12-05、113,574 params）で
-          ブラウザ内の GPU 上で実行します。物体は四面体メッシュで構成され、描画メッシュは物理頂点から GPU→GPU コピーで更新されます。
-          頂点アニメーションや事前生成動画は使用していません。
-        </p>
-        <p>XPBD は比較用の CPU 参照ソルバーで、ヘッダーに使用中のソルバーが常に表示されます。NeDO が失敗しても XPBD に自動で切り替えることはありません。</p>
-        <p style={{ fontSize: 11 }}>本アプリは NeDO 原著開発者・nedo-web-sim 作者による公式製品ではありません。</p>
-        <div className="act-row"><button className="act" onClick={close}>CLOSE</button></div>
+        <p>{t('help.p1')}</p>
+        <p>{t('help.p2')}</p>
+        <p className="small">{t('help.p3')}</p>
+        <div className="act-row"><button className="act" onClick={close} autoFocus>{t('help.close')}</button></div>
       </div>
     </div>
   );
